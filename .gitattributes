@@ -1,0 +1,6 @@
+﻿*.java text eol=lf
+*.kt   text eol=lf
+*.txt  text eol=lf
+*.md   text eol=lf
+*.yml  text eol=lf
+gradlew text eol=lf
