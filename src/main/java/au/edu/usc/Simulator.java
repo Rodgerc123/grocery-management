@@ -5,7 +5,14 @@ import java.util.stream.Collectors;
 
 /**
  * Simulator for the Grocery Stock Management System.
- *
+ * Core idea: maintain three ledgers that match the spec’s access patterns:
+ *  1) inventory:  Map<String, Deque<Batch>>
+ *     - FIFO by batch for STOCK/ORDER/EXPIRE.
+ *  2) sales: Map<String, Map<String, Deque<SaleRecord>>>
+ *     - For RETURNS: LIFO by sale *at the exact sell price* (deque tail),
+ *       and FIFO within each sale’s portions (the order in which batches were consumed).
+ *  3) discounts:  Map<String, Deque<Integer>>
+ *     - Per-item stack; only the last applied (top of stack) is active; DISCOUNT_END pops.
  * Key rules implemented:
  *  - STOCK adds FIFO batches (no expense yet; value held at cost).
  *  - ORDER removes FIFO from inventory, gains profit: sum(qty * (effectiveSell - cost)).
@@ -20,7 +27,6 @@ import java.util.stream.Collectors;
  *  - DISCOUNT_END pops the most recent discount for the item.
  *  - CHECK prints current quantities per item (positive quantities only).
  *  - PROFIT prints total profit or loss so far.
- *
  * Error conditions → immediately print "Profit/Loss: NA":
  *  - STOCK cost <= 0
  *  - ORDER sell price < 0
@@ -29,16 +35,20 @@ import java.util.stream.Collectors;
  */
 public class Simulator {
 
-    // Inventory: item -> FIFO queue of stock batches
+    // FIFO inventory by item. Each Batch groups a quantity at a cost price.
+    // Complexity: O(1) to add a batch; ORDER/EXPIRE touch only as many head batches as needed.
     private final Map<String, Deque<Batch>> inventory = new HashMap<>();
 
+    // For RETURNS: sales are indexed by (item -> sellPriceToken -> deque of sale records).
+    // LIFO: I pop from the tail of the deque at the given price.
+    // Within each sale, I stored FIFO portions corresponding to the original FIFO stock consumption.
     // Sales history for RETURNS: item -> (sellPriceKey -> LIFO stack of sales)
     private final Map<String, Map<String, Deque<SaleRecord>>> sales = new HashMap<>();
 
-    // Discount stacks: item -> stack of integer percentages
+    // Per-item discount stack. Only the last (top) applies. DISCOUNT_END pops once.
     private final Map<String, Deque<Integer>> discounts = new HashMap<>();
 
-    // Running profit (loss if negative)
+    // Running profit; updated incrementally on ORDER (+), EXPIRE (-), RETURN (-).
     private double profit = 0.0;
 
     // Track which items we've seen (so CHECK can print known items even if 0 later)

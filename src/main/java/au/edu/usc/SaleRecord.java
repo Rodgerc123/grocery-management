@@ -5,9 +5,11 @@ import java.util.Deque;
 
 /**
  * A single ORDER for an item at one sell price.
- * - We keep the original sellPrice string ("key") to match RETURN lookups exactly.
+ * - I keep the original sellPrice string ("key") to match RETURN lookups exactly.
  * - Internally, profit is computed from effectiveSellPrice (after discount).
- * - We store FIFO portions so a RETURN can cancel the correct profit.
+ * Contains FIFO SalePortion entries that reflect how FIFO inventory was consumed.
+ * A RETURN pops sale records LIFO (most recent first) at the matching price, and walks portions FIFO.
+ * - I store FIFO portions so a RETURN can cancel the correct profit.
  */
 public class SaleRecord {
     final String item;              // which item
@@ -20,10 +22,12 @@ public class SaleRecord {
         this.sellPriceKey = sellPriceKey;
     }
 
+    /** Append a new FIFO portion that represents consumption from a source batch. */
     public void addPortion(int qty, double costPrice, double effSell) {
         portions.addLast(new SalePortion(qty, costPrice, effSell));
         totalQuantity += qty;
     }
 
+    /** @return true if the whole sale has been completely reversed. */
     public boolean isEmpty() { return totalQuantity == 0; }
 }

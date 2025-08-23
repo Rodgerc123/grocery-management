@@ -12,6 +12,7 @@ import java.util.List;        // holds lines of each input file
  *  - read all lines
  *  - pass to Simulator#run
  *  - print the returned output block
+ *   * If a file triggers an exception or NA state, we print only "Profit/Loss: NA" for that file.
  */
 public class Main {
     public static void main(String[] args) {

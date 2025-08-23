@@ -1,9 +1,9 @@
 package au.edu.usc;
 
 /**
- * For a single ORDER, we fulfill from multiple stock batches (FIFO).
+ * For a single ORDER, I fulfill from multiple stock batches (FIFO).
  * Each slice of the ORDER matched to one stock batch is a "portion".
- * We keep:
+ * I keep:
  * - quantity taken from that batch
  * - the batch's cost price (for profit math)
  * - the effective sell price AFTER discount (for profit and RETURN reversal)
